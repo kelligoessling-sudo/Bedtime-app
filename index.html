@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2d1b69">
+<title>Bedtime Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --jackson:#33c4ff;   /* sky blue */
+    --jackson-deep:#1480c9;
+    --liam:#ff4d4d;      /* red */
+    --liam-deep:#cc2020;
+    --ink:#2d1b69;
+    --cream:#fff7ec;
+    --sun:#ffd23f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:'Fredoka',system-ui,sans-serif;
+    color:var(--cream);
+    overflow:hidden;
+    background:#1a1043;
+    user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+       transition:background 0.6s ease;}
+
+  /* floating stars background */
+  .stars{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+  .star{position:absolute;color:rgba(255,255,255,.65);animation:twinkle 3s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.2;transform:scale(.8);}50%{opacity:1;transform:scale(1.15);}}
+
+  /* progress dots */
+  .topbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;
+          gap:7px;padding:18px 16px 6px;flex-wrap:wrap;}
+  .dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.28);transition:.35s;}
+  .dot.done{background:var(--sun);box-shadow:0 0 10px var(--sun);}
+  .dot.current{background:#fff;transform:scale(1.45);box-shadow:0 0 12px #fff;}
+
+  .stage{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+         align-items:center;justify-content:center;padding:8px 22px 20px;text-align:center;}
+
+  .stepnum{font-family:'Baloo 2';font-weight:700;font-size:clamp(14px,4vw,20px);
+           letter-spacing:.18em;text-transform:uppercase;opacity:.8;margin-bottom:4px;}
+
+  .emoji{font-size:clamp(90px,30vw,170px);line-height:1;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35));
+         animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-16px) rotate(3deg);}}
+
+  .title{font-family:'Baloo 2';font-weight:800;font-size:clamp(30px,9vw,52px);
+         line-height:1.05;margin:14px 0 4px;text-shadow:0 4px 0 rgba(0,0,0,.18);}
+  .subtitle{font-size:clamp(16px,4.6vw,22px);font-weight:500;opacity:.92;margin-bottom:18px;}
+
+  .checks{display:flex;gap:16px;width:100%;max-width:520px;}
+  .check{flex:1;border:none;border-radius:26px;padding:20px 10px 18px;cursor:pointer;
+         font-family:'Baloo 2';font-weight:800;color:#fff;position:relative;
+         box-shadow:0 8px 0 rgba(0,0,0,.22);transition:transform .12s, box-shadow .12s;
+         display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .check:active{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.22);}
+  .check.j{background:var(--jackson);}
+  .check.l{background:var(--liam);}
+  .check .name{font-size:clamp(20px,6vw,28px);}
+  .box{width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.28);
+       display:flex;align-items:center;justify-content:center;font-size:40px;
+       transition:.2s;}
+  .check.checked .box{background:#fff;}
+  .check.j.checked .box{color:var(--jackson-deep);}
+  .check.l.checked .box{color:var(--liam-deep);}
+  .check .tick{opacity:0;transform:scale(.3);transition:.25s cubic-bezier(.3,1.6,.5,1);}
+  .check.checked .tick{opacity:1;transform:scale(1);}
+  .check.checked{animation:pop .4s ease;}
+  @keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.06);}100%{transform:scale(1);}}
+
+  .hint{margin-top:22px;font-size:18px;font-weight:500;opacity:0;height:26px;transition:.4s;}
+  .hint.show{opacity:.95;animation:nudge 1.4s ease-in-out infinite;}
+  @keyframes nudge{0%,100%{transform:translateY(0);}50%{transform:translateY(6px);}}
+
+  .nextbtn{margin-top:14px;border:none;border-radius:30px;padding:18px 44px;
+           font-family:'Baloo 2';font-weight:800;font-size:24px;color:var(--ink);
+           background:var(--sun);box-shadow:0 7px 0 #c99a00;cursor:pointer;
+           opacity:0;pointer-events:none;transform:translateY(10px);transition:.35s;}
+  .nextbtn.show{opacity:1;pointer-events:auto;transform:translateY(0);animation:bobbtn 1.6s ease-in-out infinite;}
+  .nextbtn:active{transform:translateY(4px);box-shadow:0 3px 0 #c99a00;}
+  @keyframes bobbtn{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}
+
+  /* celebration */
+  #celebrate{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;
+             align-items:center;justify-content:center;text-align:center;padding:30px;
+             background:radial-gradient(circle at 50% 30%,#3a2a8c,#160c3a 80%);}
+  #celebrate.on{display:flex;}
+  .bigtitle{font-family:'Baloo 2';font-weight:800;font-size:clamp(40px,13vw,84px);
+            line-height:1;background:linear-gradient(90deg,#ff5fa2,#ffd23f,#33c4ff,#7dff9b);
+            -webkit-background-clip:text;background-clip:text;color:transparent;
+            animation:rainbow 4s linear infinite,celebpop .8s ease;background-size:300% 100%;}
+  @keyframes rainbow{to{background-position:300% 0;}}
+  @keyframes celebpop{0%{transform:scale(.3);opacity:0;}60%{transform:scale(1.1);}100%{transform:scale(1);opacity:1;}}
+  .celebsub{font-size:clamp(20px,6vw,30px);font-weight:600;margin-top:10px;}
+  .winners{display:flex;gap:30px;margin-top:30px;font-family:'Baloo 2';font-weight:800;font-size:26px;}
+  .winners span{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .winners .face{font-size:64px;animation:bob 2s ease-in-out infinite;}
+  .restart{margin-top:40px;border:none;border-radius:30px;padding:16px 38px;
+           font-family:'Baloo 2';font-weight:700;font-size:20px;color:#fff;
+           background:rgba(255,255,255,.18);cursor:pointer;}
+  canvas#fw{position:absolute;inset:0;z-index:4;pointer-events:none;}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stars" id="stars"></div>
+  <div class="topbar" id="dots"></div>
+  <div class="stage">
+    <div class="stepnum" id="stepnum"></div>
+    <div class="emoji" id="emoji">🛁</div>
+    <h1 class="title" id="title"></h1>
+    <p class="subtitle" id="subtitle"></p>
+    <div class="checks">
+      <button class="check j" id="cj" onclick="toggle('j')">
+        <div class="box"><span class="tick">✓</span></div>
+        <span class="name">Jackson</span>
+      </button>
+      <button class="check l" id="cl" onclick="toggle('l')">
+        <div class="box"><span class="tick">✓</span></div>
+        <span class="name">Liam</span>
+      </button>
+    </div>
+    <div class="hint" id="hint">Tap your name when you're done!</div>
+    <button class="nextbtn" id="next" onclick="next()">Next →</button>
+  </div>
+</div>
+
+<canvas id="fw"></canvas>
+<div id="celebrate">
+  <div class="bigtitle" style="font-size:clamp(48px,16vw,100px)">HOORAY!</div>
+  <div class="bigtitle">ALL DONE!</div>
+  <div class="celebsub">🎉 You did EVERYTHING! 🎉</div>
+  <div class="winners">
+    <span><span class="face">😄</span>Jackson</span>
+    <span><span class="face">🤩</span>Liam</span>
+  </div>
+  <div class="celebsub" style="margin-top:30px;font-size:22px;">🌊 🍃 ❄️ Sweet dreams! ❄️ 🍃 🌊</div>
+  <button class="restart" onclick="restart()">Do it again tomorrow ↺</button>
+</div>
+
+<script>
+const steps=[
+  {emoji:"🛁",title:"Bath Time!",sub:"Take a bath or a shower",bg:"linear-gradient(160deg,#1fa2ff,#12d8c5)"},
+  {emoji:"🧴",title:"Lotion Time",sub:"Rub on some soft lotion",bg:"linear-gradient(160deg,#ff9a8b,#ff6a88)"},
+  {emoji:"🧦",title:"Pajamas On!",sub:"Get into cozy footy pj's",bg:"linear-gradient(160deg,#8e6bff,#6a5cff)"},
+  {emoji:"🪥",title:"Brush Brush!",sub:"Brush your teeth nice and clean",bg:"linear-gradient(160deg,#00c9a7,#34e89e)"},
+  {emoji:"💧",title:"Fill It Up",sub:"Fill your water bottle",bg:"linear-gradient(160deg,#2193b0,#6dd5ed)"},
+  {emoji:"📖",title:"Book One",sub:"Read the first book",bg:"linear-gradient(160deg,#f7971e,#ffd200)",solo:1},
+  {emoji:"📚",title:"Book Two",sub:"Read the second book",bg:"linear-gradient(160deg,#fc6076,#ff9a44)",solo:2},
+  {emoji:"🤗",title:"Hugs & Kisses",sub:"Big hugs and goodnight kisses",bg:"linear-gradient(160deg,#ff5fa2,#ff8fc7)"},
+  {emoji:"🛏️",title:"Into Bed!",sub:"Snuggle in for the night",bg:"linear-gradient(160deg,#4b3b9c,#2d1b69)"},
+];
+let i=0;
+let round=0; // flips who reads which book each full run-through
+const state=steps.map(()=>({j:false,l:false}));
+const $=id=>document.getElementById(id);
+
+// build star field
+(function(){let h="";for(let s=0;s<26;s++){const sz=8+Math.random()*16;
+  h+=`<div class="star" style="left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${sz}px;animation-delay:${Math.random()*3}s">✦</div>`;}
+  $("stars").innerHTML=h;})();
+
+// build progress dots
+$("dots").innerHTML=steps.map((_,k)=>`<div class="dot" id="d${k}"></div>`).join("");
+
+function soloWho(s){
+  // round 0: book1=Jackson, book2=Liam ; round 1: flips ; repeats
+  if(!s.solo) return null;
+  const jacksonFirst = (round % 2 === 0);
+  if(s.solo===1) return jacksonFirst ? 'j' : 'l';
+  return jacksonFirst ? 'l' : 'j';
+}
+function render(){
+  const s=steps[i];
+  $("app").style.background=s.bg;
+  $("stepnum").textContent=`Step ${i+1} of ${steps.length}`;
+  $("emoji").textContent=s.emoji;
+  $("title").textContent=s.title;
+  $("subtitle").textContent=s.sub;
+  const who=soloWho(s);
+  if(who){
+    // show only the assigned reader, full width
+    $("cj").style.display = who==='j' ? 'flex':'none';
+    $("cl").style.display = who==='l' ? 'flex':'none';
+    $("subtitle").textContent = s.sub + (who==='j' ? " with Jackson" : " with Liam");
+  }else{
+    $("cj").style.display='flex';
+    $("cl").style.display='flex';
+  }
+  $("cj").classList.toggle("checked",state[i].j);
+  $("cl").classList.toggle("checked",state[i].l);
+  steps.forEach((_,k)=>{const d=$("d"+k);d.className="dot";
+    const sk=steps[k],wk=soloWho(sk);
+    const ok = wk ? state[k][wk] : (state[k].j&&state[k].l);
+    if(ok)d.classList.add("done");
+    if(k===i)d.classList.add("current");});
+  updateControls();
+}
+function updateControls(){
+  const s=steps[i];const who=soloWho(s);
+  const both = who ? state[i][who] : (state[i].j&&state[i].l);
+  $("next").classList.toggle("show",both);
+  $("next").textContent = i===steps.length-1 ? "Finish! 🎉" : "Next →";
+  $("hint").classList.toggle("show",!both);
+}
+function toggle(who){
+  state[i][who]=!state[i][who];
+  if(navigator.vibrate)navigator.vibrate(30);
+  render();
+}
+/* ---- swoosh sound (Web Audio, no files needed) ---- */
+let actx;
+function swoosh(){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime;
+    const o=actx.createOscillator(),g=actx.createGain();
+    const f=actx.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(900,t);
+    f.frequency.exponentialRampToValueAtTime(2600,t+0.18);f.Q.value=1.2;
+    o.type="sawtooth";o.frequency.setValueAtTime(420,t);
+    o.frequency.exponentialRampToValueAtTime(1300,t+0.2);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.22,t+0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.32);
+    o.connect(f);f.connect(g);g.connect(actx.destination);
+    o.start(t);o.stop(t+0.34);
+  }catch(e){}
+}
+function next(){
+  swoosh();
+  if(i<steps.length-1){i++;render();}
+  else finish();
+}
+function restart(){
+  round++;
+  state.forEach(s=>{s.j=false;s.l=false;});
+  i=0;$("celebrate").classList.remove("on");stopFW();render();
+}
+
+/* ---- fireworks ---- */
+const cv=$("fw"),ctx=cv.getContext("2d");let parts=[],fwTimer,raf;
+function size(){cv.width=innerWidth;cv.height=innerHeight;}
+addEventListener("resize",size);size();
+function burst(x,y){const n=46,hue=Math.random()*360;
+  for(let p=0;p<n;p++){const a=(Math.PI*2*p)/n,v=2+Math.random()*4;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,hue:hue+Math.random()*40});}}
+function loop(){ctx.fillStyle="rgba(22,12,58,.18)";ctx.fillRect(0,0,cv.width,cv.height);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.vx*=.99;p.life-=.012;
+    ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=`hsl(${p.hue},100%,62%)`;
+    ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill();});
+  ctx.globalAlpha=1;parts=parts.filter(p=>p.life>0);raf=requestAnimationFrame(loop);}
+function sayHooray(){
+  // Happy sparkle "ta-da!" made of bright bell tones — no scary robot voice.
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    const t0=actx.currentTime;
+    // a cheerful rising arpeggio (C E G C) like a little fanfare
+    const notes=[523.25,659.25,783.99,1046.50];
+    notes.forEach((freq,n)=>{
+      const t=t0+n*0.12;
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type="triangle";o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.3,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);
+      o.connect(g);g.connect(actx.destination);
+      o.start(t);o.stop(t+0.55);
+    });
+    // sprinkle of high "sparkles" on top
+    for(let s=0;s<8;s++){
+      const t=t0+0.4+Math.random()*0.7;
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type="sine";o.frequency.value=1400+Math.random()*1600;
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.16,t+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+      o.connect(g);g.connect(actx.destination);
+      o.start(t);o.stop(t+0.3);
+    }
+  }catch(e){}
+}
+function finish(){$("celebrate").classList.add("on");
+  if(navigator.vibrate)navigator.vibrate([60,40,60,40,120]);
+  sayHooray();
+  loop();fwTimer=setInterval(()=>burst(Math.random()*cv.width,Math.random()*cv.height*.6+40),550);
+  for(let k=0;k<5;k++)setTimeout(()=>burst(Math.random()*cv.width,Math.random()*cv.height*.5+40),k*180);}
+function stopFW(){clearInterval(fwTimer);cancelAnimationFrame(raf);parts=[];ctx.clearRect(0,0,cv.width,cv.height);}
+
+render();
+</script>
+</body>
+</html>
